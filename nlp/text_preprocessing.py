@@ -4,13 +4,11 @@ Negations and contractions stay in the tokens. Spelling variants such as
 "nhi" and "nahi" remain different; this is a baseline, not a language model.
 """
 
-import re
 import sys
 import unicodedata
 
 
 APOSTROPHES = str.maketrans({"’": "'", "‘": "'"})
-WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)*")
 
 
 def normalize_text(text: str) -> str:
@@ -21,8 +19,23 @@ def normalize_text(text: str) -> str:
 
 
 def tokenize(text: str) -> list[str]:
-    """Keep Unicode words/numbers and internal apostrophes; split punctuation."""
-    return WORD.findall(normalize_text(text))
+    """Keep words, attached marks and internal apostrophes."""
+    text = normalize_text(text)
+    words = []
+    word = []
+    for i, char in enumerate(text):
+        if char.isalnum():
+            word.append(char)
+        elif word and unicodedata.category(char).startswith("M"):
+            word.append(char)
+        elif word and char == "'" and i + 1 < len(text) and text[i + 1].isalnum():
+            word.append(char)
+        elif word:
+            words.append("".join(word))
+            word = []
+    if word:
+        words.append("".join(word))
+    return words
 
 
 def main() -> None:
