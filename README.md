@@ -11,6 +11,7 @@ python nlp/text_preprocessing.py
 python -m nlp.word_counts "NLP nlp ANN"
 python -m nlp.note_search
 python ann/perceptron.py
+python -m ann.activations
 ```
 
 On Windows, you can use `py` instead of `python` if the Python launcher is installed.
@@ -21,6 +22,7 @@ On Windows, you can use `py` instead of `python` if the Python launcher is insta
 - **Word counts:** count repeated tokens after preprocessing. The example prints `nlp: 2` and `ann: 1`.
 - **Note search:** rank short notes by cosine similarity of word counts; skip notes with no matching words.
 - **Perceptron:** train on AND and OR truth tables and see the limits of a single linear classifier.
+- **Activations:** compare sigmoid, tanh and ReLU; calculate sigmoid and ReLU gradients.
 - **Tests:** check the examples, input validation, and a few useful edge cases.
 
 Run the tests from the repository folder:
@@ -31,6 +33,6 @@ python -m unittest discover -s tests -v
 
 ## Next steps
 
-Evaluation, activation functions, and a small multilayer network.
+Evaluation and a small multilayer network.
 
 The examples use small teaching datasets. Try changing the inputs and checking how the results change.
