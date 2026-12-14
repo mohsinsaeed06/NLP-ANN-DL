@@ -8,6 +8,7 @@ Use Python 3.10 or newer. These examples only need the standard library.
 
 ```bash
 python nlp/text_preprocessing.py
+python -m nlp.word_counts "NLP nlp ANN"
 python ann/perceptron.py
 ```
 
@@ -16,6 +17,7 @@ On Windows, you can use `py` instead of `python` if the Python launcher is insta
 ## What's included
 
 - **Text preprocessing:** normalize case, whitespace, and apostrophes, then split text into tokens. Includes English and Roman Urdu examples.
+- **Word counts:** count repeated tokens after preprocessing. The example prints `nlp: 2` and `ann: 1`.
 - **Perceptron:** train on AND and OR truth tables and see the limits of a single linear classifier.
 - **Tests:** check the examples, input validation, and a few useful edge cases.
 
@@ -27,6 +29,6 @@ python -m unittest discover -s tests -v
 
 ## Next steps
 
-Word counts, bag-of-words search, evaluation, activation functions, and a small multilayer network.
+Bag-of-words search, evaluation, activation functions, and a small multilayer network.
 
 The examples use small teaching datasets. Try changing the inputs and checking how the results change.
