@@ -13,8 +13,9 @@ def relu(x):
 
 
 def sigmoid_grad(x):
-    s = sigmoid(x)
-    return s * (1 - s)
+    # Avoid subtracting a sigmoid value that has rounded to one.
+    z = exp(-abs(x))
+    return z / (1 + z) ** 2
 
 
 def relu_grad(x):
