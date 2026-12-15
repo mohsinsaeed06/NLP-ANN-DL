@@ -12,6 +12,7 @@ python -m nlp.word_counts "NLP nlp ANN"
 python -m nlp.note_search
 python ann/perceptron.py
 python -m ann.activations
+python -m ann.evaluation
 ```
 
 On Windows, you can use `py` instead of `python` if the Python launcher is installed.
@@ -23,6 +24,7 @@ On Windows, you can use `py` instead of `python` if the Python launcher is insta
 - **Note search:** rank short notes by cosine similarity of word counts; skip notes with no matching words.
 - **Perceptron:** train on AND and OR truth tables and see the limits of a single linear classifier.
 - **Activations:** compare sigmoid, tanh and ReLU; calculate sigmoid and ReLU gradients.
+- **Binary evaluation:** calculate confusion counts, accuracy, precision, recall and F1. Undefined precision, recall or F1 is reported as zero.
 - **Tests:** check the examples, input validation, and a few useful edge cases.
 
 Run the tests from the repository folder:
@@ -33,6 +35,6 @@ python -m unittest discover -s tests -v
 
 ## Next steps
 
-Evaluation and a small multilayer network.
+A small multilayer network and gradient descent.
 
 The examples use small teaching datasets. Try changing the inputs and checking how the results change.
