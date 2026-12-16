@@ -15,6 +15,7 @@ python -m ann.activations
 python -m ann.evaluation
 python -m ann.gradient_descent
 python -m ann.xor_network
+python -m ann.binary_loss
 ```
 
 On Windows, you can use `py` instead of `python` if the Python launcher is installed.
@@ -29,6 +30,7 @@ On Windows, you can use `py` instead of `python` if the Python launcher is insta
 - **Binary evaluation:** calculate confusion counts, accuracy, precision, recall and F1. Undefined precision, recall or F1 is reported as zero.
 - **Gradient descent:** fit a line using mean squared error and batch gradients; inspect the loss before and after training.
 - **XOR network:** train two tanh hidden units with backpropagation and batch mean squared error. A linear output is thresholded at 0.5 to predict the four XOR labels.
+- **Binary loss:** compare binary cross-entropy and squared probability error; compute the cross-entropy gradient directly from logits without taking the logarithm of a rounded probability.
 - **Tests:** check the examples, input validation, and a few useful edge cases.
 
 Run the tests from the repository folder:
@@ -39,6 +41,6 @@ python -m unittest discover -s tests -v
 
 ## Next steps
 
-Compare binary cross-entropy with mean squared error and explore a larger network.
+Train a network with binary cross-entropy and explore larger hidden layers.
 
 The examples use small teaching datasets. Try changing the inputs and checking how the results change.
