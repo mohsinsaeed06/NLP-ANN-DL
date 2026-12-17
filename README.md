@@ -27,7 +27,7 @@ On Windows, you can use `py` instead of `python` if the Python launcher is insta
 
 - **Text preprocessing:** normalize case, whitespace, and apostrophes, then split text into tokens. Includes English and Roman Urdu examples.
 - **Word counts:** count repeated tokens after preprocessing. The example prints `nlp: 2` and `ann: 1`.
-- **Note search:** rank notes by word-count cosine similarity or TF-IDF, which gives rare terms more weight. TF-IDF uses smoothed document frequencies from the notes and ignores unseen query words.
+- **Note search:** rank notes by word-count cosine similarity or TF-IDF, which gives rare terms more weight. TF-IDF uses smoothed document frequencies from the notes and ignores unseen query words. Build a `TfidfIndex(notes)` to reuse the vectors across multiple queries.
 - **Perceptron:** train on AND and OR truth tables and see the limits of a single linear classifier.
 - **Activations:** compare sigmoid, tanh and ReLU; calculate sigmoid and ReLU gradients.
 - **Classification evaluation:** calculate binary and multiclass confusion counts, accuracy, precision, recall, F1, macro F1 and support-weighted F1. Undefined metrics are reported as zero.

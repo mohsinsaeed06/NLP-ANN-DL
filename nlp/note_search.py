@@ -20,30 +20,44 @@ def search(notes, query):
     return sorted(results, key=lambda item: (-item[1], item[0]))
 
 
+class TfidfIndex:
+    """Build document vectors once, then reuse them for multiple queries."""
+
+    def __init__(self, notes):
+        documents = [word_counts(note) for note in notes]
+        frequency = Counter(word for counts in documents for word in counts)
+        self.idf = {word: 1 + log((len(documents) + 1) / (count + 1))
+                    for word, count in frequency.items()}
+        self._vectors = [self._vector(counts) for counts in documents]
+        self._norms = [self._norm(vector) for vector in self._vectors]
+
+    def _vector(self, counts):
+        return {word: count * self.idf[word] for word, count in counts.items()
+                if word in self.idf}
+
+    @staticmethod
+    def _norm(vector):
+        return sqrt(sum(weight ** 2 for weight in vector.values()))
+
+    def search(self, query):
+        """Rank by TF-IDF cosine similarity, ignoring unseen query terms."""
+        query_vector = self._vector(word_counts(query))
+        query_norm = self._norm(query_vector)
+        if not query_norm:
+            return []
+
+        results = []
+        for i, (weights, norm) in enumerate(zip(self._vectors, self._norms)):
+            dot = sum(weight * weights.get(word, 0)
+                      for word, weight in query_vector.items())
+            if dot:
+                results.append((i, dot / (query_norm * norm)))
+        return sorted(results, key=lambda item: (-item[1], item[0]))
+
+
 def search_tfidf(notes, query):
-    """Rank notes by TF-IDF cosine similarity, ignoring unseen query terms."""
-    documents = [word_counts(note) for note in notes]
-    document_frequency = Counter(word for counts in documents for word in counts)
-    idf = {word: 1 + log((len(documents) + 1) / (frequency + 1))
-           for word, frequency in document_frequency.items()}
-
-    def vector(counts):
-        return {word: count * idf[word] for word, count in counts.items()
-                if word in idf}
-
-    query_vector = vector(word_counts(query))
-    query_norm = sqrt(sum(weight ** 2 for weight in query_vector.values()))
-    if not query_norm:
-        return []
-
-    results = []
-    for i, counts in enumerate(documents):
-        weights = vector(counts)
-        dot = sum(weight * weights.get(word, 0) for word, weight in query_vector.items())
-        if dot:
-            norm = sqrt(sum(weight ** 2 for weight in weights.values()))
-            results.append((i, dot / (query_norm * norm)))
-    return sorted(results, key=lambda item: (-item[1], item[0]))
+    """Convenience function for a single query."""
+    return TfidfIndex(notes).search(query)
 
 
 if __name__ == "__main__":
@@ -53,5 +67,7 @@ if __name__ == "__main__":
 
     print("\nTF-IDF:")
     notes = ["common common", "rare", "common", "common"]
-    for i, score in search_tfidf(notes, "common rare"):
+    index = TfidfIndex(notes)
+    for i, score in index.search("common rare"):
         print(f"{score:.3f} {notes[i]}")
+    print("Second query:", index.search("rare"))

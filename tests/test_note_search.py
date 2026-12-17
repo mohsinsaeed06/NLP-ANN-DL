@@ -1,6 +1,6 @@
 import unittest
 from math import log, sqrt
-from nlp.note_search import search, search_tfidf
+from nlp.note_search import TfidfIndex, search, search_tfidf
 
 
 class NoteSearchTests(unittest.TestCase):
@@ -46,3 +46,19 @@ class TfidfSearchTests(unittest.TestCase):
         self.assertEqual([i for i, _ in results], [1, 2, 0])
         self.assertAlmostEqual(results[0][1], 1.0)
         self.assertAlmostEqual(results[1][1], 1.0)
+
+
+    def test_index_supports_repeated_queries_and_one_pass_iterables(self):
+        notes = ["cat", "dog dog", "cat dog", ""]
+        index = TfidfIndex(iter(notes))
+        for query in ("cat", "dog", "cat dog", "unknown", "cat"):
+            self.assertEqual(index.search(query), search_tfidf(notes, query))
+        self.assertEqual(index.search("cat")[0][0], 0)
+        self.assertEqual(index.search("dog")[0][0], 1)
+
+    def test_build_snapshots_original_notes(self):
+        notes = ["cat", "dog"]
+        index = TfidfIndex(notes)
+        notes[0] = "fish"
+        self.assertEqual(index.search("fish"), [])
+        self.assertEqual(index.search("cat"), [(0, 1.0)])
