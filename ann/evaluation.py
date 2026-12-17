@@ -33,6 +33,7 @@ def multiclass_metrics(actual, predicted, n_classes):
     """Use integer labels 0 to n_classes - 1 and rows=true, columns=predicted.
 
     Macro F1 averages all declared classes, including absent classes (F1=0).
+    Weighted F1 weights each class by its number of actual examples.
     """
     if type(n_classes) is not int or n_classes < 2:
         raise ValueError("n_classes must be an integer >= 2")
@@ -60,7 +61,9 @@ def multiclass_metrics(actual, predicted, n_classes):
 
     return {"confusion_matrix": matrix, "per_class": per_class,
             "accuracy": sum(matrix[c][c] for c in range(n_classes)) / len(actual),
-            "macro_f1": sum(item["f1"] for item in per_class) / n_classes}
+            "macro_f1": sum(item["f1"] for item in per_class) / n_classes,
+            "weighted_f1": sum(item["f1"] * item["support"]
+                               for item in per_class) / len(actual)}
 
 
 if __name__ == "__main__":
@@ -75,3 +78,9 @@ if __name__ == "__main__":
         print(row)
     print(f"Accuracy: {report['accuracy']:.3f}")
     print(f"Macro F1: {report['macro_f1']:.3f}")
+    print(f"Weighted F1: {report['weighted_f1']:.3f}")
+
+    imbalanced = multiclass_metrics([0, 0, 0, 0, 1, 2], [0] * 6, 3)
+    print(f"Imbalanced example: accuracy={imbalanced['accuracy']:.3f}, "
+          f"macro F1={imbalanced['macro_f1']:.3f}, "
+          f"weighted F1={imbalanced['weighted_f1']:.3f}")

@@ -59,3 +59,15 @@ class MulticlassEvaluationTests(unittest.TestCase):
                         ([0], [0], 1), ([0], [0], 2.5)]:
             with self.subTest(actual=a, predicted=p, n_classes=n), self.assertRaises(ValueError):
                 multiclass_metrics(a, p, n)
+
+
+    def test_weighted_f1_uses_true_class_support(self):
+        result = multiclass_metrics([0, 0, 0, 0, 1, 2], [0] * 6, 3)
+        self.assertAlmostEqual(result["macro_f1"], 0.8 / 3)
+        self.assertAlmostEqual(result["weighted_f1"], 0.8 * 4 / 6)
+        self.assertAlmostEqual(result["accuracy"], 4 / 6)
+
+    def test_absent_class_has_no_weight(self):
+        result = multiclass_metrics([0, 1], [0, 1], 3)
+        self.assertAlmostEqual(result["macro_f1"], 2 / 3)
+        self.assertEqual(result["weighted_f1"], 1.0)

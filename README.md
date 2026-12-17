@@ -30,7 +30,7 @@ On Windows, you can use `py` instead of `python` if the Python launcher is insta
 - **Note search:** rank notes by word-count cosine similarity or TF-IDF, which gives rare terms more weight. TF-IDF uses smoothed document frequencies from the notes and ignores unseen query words.
 - **Perceptron:** train on AND and OR truth tables and see the limits of a single linear classifier.
 - **Activations:** compare sigmoid, tanh and ReLU; calculate sigmoid and ReLU gradients.
-- **Classification evaluation:** calculate binary and multiclass confusion counts, accuracy, precision, recall, F1 and macro F1. Undefined metrics are reported as zero.
+- **Classification evaluation:** calculate binary and multiclass confusion counts, accuracy, precision, recall, F1, macro F1 and support-weighted F1. Undefined metrics are reported as zero.
 - **Gradient descent:** fit a line using mean squared error and batch gradients; inspect the loss before and after training.
 - **XOR network:** train two tanh hidden units with backpropagation and batch mean squared error. A linear output is thresholded at 0.5 to predict the four XOR labels.
 - **Binary loss:** compare binary cross-entropy and squared probability error; compute the cross-entropy gradient directly from logits without taking the logarithm of a rounded probability.
