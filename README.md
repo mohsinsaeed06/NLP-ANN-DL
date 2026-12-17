@@ -18,6 +18,7 @@ python -m ann.xor_network
 python -m ann.binary_loss
 python -m ann.xor_bce
 python -m ann.softmax_loss
+python -m ann.softmax_classifier
 ```
 
 On Windows, you can use `py` instead of `python` if the Python launcher is installed.
@@ -29,12 +30,13 @@ On Windows, you can use `py` instead of `python` if the Python launcher is insta
 - **Note search:** rank short notes by cosine similarity of word counts; skip notes with no matching words.
 - **Perceptron:** train on AND and OR truth tables and see the limits of a single linear classifier.
 - **Activations:** compare sigmoid, tanh and ReLU; calculate sigmoid and ReLU gradients.
-- **Binary evaluation:** calculate confusion counts, accuracy, precision, recall and F1. Undefined precision, recall or F1 is reported as zero.
+- **Classification evaluation:** calculate binary and multiclass confusion counts, accuracy, precision, recall, F1 and macro F1. Undefined metrics are reported as zero.
 - **Gradient descent:** fit a line using mean squared error and batch gradients; inspect the loss before and after training.
 - **XOR network:** train two tanh hidden units with backpropagation and batch mean squared error. A linear output is thresholded at 0.5 to predict the four XOR labels.
 - **Binary loss:** compare binary cross-entropy and squared probability error; compute the cross-entropy gradient directly from logits without taking the logarithm of a rounded probability.
 - **XOR with cross-entropy:** reuse the two hidden units, treat the linear output as a logit, and train with binary cross-entropy. The sigmoid converts the logit into a probability.
 - **Multiclass loss:** turn logits into class probabilities with softmax, calculate cross-entropy for a target class, and inspect the gradient for each logit. Subtracting the maximum prevents exponential overflow.
+- **Softmax classifier:** train a linear model on three classes using batch gradient descent, then evaluate predictions on separate teaching examples.
 - **Tests:** check the examples, input validation, and a few useful edge cases.
 
 Run the tests from the repository folder:
@@ -45,6 +47,6 @@ python -m unittest discover -s tests -v
 
 ## Next steps
 
-Explore larger hidden layers and multiclass classification with softmax.
+Explore larger hidden layers and nonlinear multiclass classification.
 
 The examples use small teaching datasets. Try changing the inputs and checking how the results change.
