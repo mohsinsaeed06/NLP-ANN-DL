@@ -11,6 +11,7 @@ python nlp/text_preprocessing.py
 python -m nlp.word_counts "NLP nlp ANN"
 python -m nlp.note_search
 python -m nlp.bigram_model
+python -m nlp.naive_bayes
 python ann/perceptron.py
 python -m ann.activations
 python -m ann.evaluation
@@ -30,6 +31,7 @@ On Windows, you can use `py` instead of `python` if the Python launcher is insta
 - **Word counts:** count repeated tokens after preprocessing. The example prints `nlp: 2` and `ann: 1`.
 - **Note search:** rank notes by word-count cosine similarity or TF-IDF, which gives rare terms more weight. TF-IDF uses smoothed document frequencies from the notes and ignores unseen query words. Build a `TfidfIndex(notes)` to reuse the vectors across multiple queries.
 - **Bigram model:** count adjacent token pairs within sentences and estimate next-token probabilities from those counts.
+- **Naive Bayes:** classify short texts with class priors and smoothed word likelihoods. Log probabilities avoid multiplying many small values.
 - **Perceptron:** train on AND and OR truth tables and see the limits of a single linear classifier.
 - **Activations:** compare sigmoid, tanh and ReLU; calculate sigmoid and ReLU gradients.
 - **Classification evaluation:** calculate binary and multiclass confusion counts, accuracy, precision, recall, F1, macro F1 and support-weighted F1. Undefined metrics are reported as zero.
