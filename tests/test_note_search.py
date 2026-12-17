@@ -1,5 +1,6 @@
 import unittest
-from nlp.note_search import search
+from math import log, sqrt
+from nlp.note_search import search, search_tfidf
 
 
 class NoteSearchTests(unittest.TestCase):
@@ -18,3 +19,30 @@ class NoteSearchTests(unittest.TestCase):
 
     def test_query_repetition_changes_rank(self):
         self.assertEqual(search(["cat dog dog", "cat cat dog"], "cat cat dog")[0][0], 1)
+
+
+class TfidfSearchTests(unittest.TestCase):
+    def test_rare_word_ranks_ahead_of_common_word(self):
+        notes = ["common common", "rare", "common", "common"]
+        results = search_tfidf(notes, "common rare")
+        self.assertEqual([i for i, _ in results], [1, 0, 2, 3])
+        common = 1 + log(5 / 4)
+        rare = 1 + log(5 / 2)
+        norm = sqrt(common ** 2 + rare ** 2)
+        self.assertAlmostEqual(results[0][1], rare / norm)
+        self.assertAlmostEqual(results[1][1], common / norm)
+
+    def test_unseen_words_do_not_change_in_vocabulary_scores(self):
+        notes = ["cat dog", "", "cat"]
+        self.assertEqual(search_tfidf(notes, "cat missing"),
+                         search_tfidf(notes, "cat"))
+        self.assertEqual(search_tfidf(notes, "missing"), [])
+        self.assertEqual(search_tfidf([], "cat"), [])
+        self.assertEqual(search_tfidf(notes, "!!!"), [])
+
+    def test_term_frequency_and_ties(self):
+        results = search_tfidf(["cat dog", "cat cat dog", "cat cat dog"],
+                               "cat cat dog")
+        self.assertEqual([i for i, _ in results], [1, 2, 0])
+        self.assertAlmostEqual(results[0][1], 1.0)
+        self.assertAlmostEqual(results[1][1], 1.0)
