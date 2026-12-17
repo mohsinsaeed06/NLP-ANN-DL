@@ -1,6 +1,6 @@
 import unittest
 
-from ann.evaluation import binary_metrics
+from ann.evaluation import binary_metrics, multiclass_metrics
 
 
 class EvaluationTests(unittest.TestCase):
@@ -24,3 +24,38 @@ class EvaluationTests(unittest.TestCase):
         for actual, predicted in [([], []), ([0], [0, 1]), ([2], [1]), ([1], [2])]:
             with self.subTest(actual=actual, predicted=predicted), self.assertRaises(ValueError):
                 binary_metrics(actual, predicted)
+
+
+class MulticlassEvaluationTests(unittest.TestCase):
+    def test_matrix_and_per_class_metrics(self):
+        result = multiclass_metrics([0, 0, 1, 1, 2, 2], [0, 1, 1, 1, 0, 2], 3)
+        self.assertEqual(result["confusion_matrix"], [[1, 1, 0], [0, 2, 0], [1, 0, 1]])
+        self.assertAlmostEqual(result["accuracy"], 4 / 6)
+        self.assertEqual(result["per_class"][0], {
+            "precision": 0.5, "recall": 0.5, "f1": 0.5, "support": 2})
+        self.assertAlmostEqual(result["per_class"][1]["precision"], 2 / 3)
+        self.assertEqual(result["per_class"][1]["recall"], 1.0)
+        self.assertAlmostEqual(result["per_class"][2]["f1"], 2 / 3)
+        self.assertAlmostEqual(result["macro_f1"], (0.5 + 0.8 + 2 / 3) / 3)
+
+    def test_absent_and_unpredicted_classes(self):
+        result = multiclass_metrics([0, 1, 1], [0, 0, 0], 3)
+        self.assertEqual(result["per_class"][2], {
+            "precision": 0.0, "recall": 0.0, "f1": 0.0, "support": 0})
+        self.assertEqual(result["per_class"][1]["recall"], 0.0)
+        self.assertAlmostEqual(result["macro_f1"], 0.5 / 3)
+
+    def test_binary_positive_class_matches_existing_metrics(self):
+        actual, predicted = [0, 0, 1, 1], [0, 1, 1, 1]
+        binary = binary_metrics(actual, predicted)
+        multi = multiclass_metrics(iter(actual), iter(predicted), 2)
+        for metric in ("precision", "recall", "f1"):
+            self.assertEqual(multi["per_class"][1][metric], binary[metric])
+        self.assertEqual(multi["accuracy"], binary["accuracy"])
+
+    def test_invalid_input(self):
+        for a, p, n in [([], [], 3), ([0], [0, 1], 3), ([3], [0], 3),
+                        ([0], [-1], 3), ([0.0], [0], 3), ([True], [0], 3),
+                        ([0], [0], 1), ([0], [0], 2.5)]:
+            with self.subTest(actual=a, predicted=p, n_classes=n), self.assertRaises(ValueError):
+                multiclass_metrics(a, p, n)
