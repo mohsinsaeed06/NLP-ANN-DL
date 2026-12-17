@@ -15,6 +15,7 @@ python -m nlp.naive_bayes
 python ann/perceptron.py
 python -m ann.activations
 python -m ann.evaluation
+python -m ann.data_split
 python -m ann.gradient_descent
 python -m ann.xor_network
 python -m ann.binary_loss
@@ -35,6 +36,7 @@ On Windows, you can use `py` instead of `python` if the Python launcher is insta
 - **Perceptron:** train on AND and OR truth tables and see the limits of a single linear classifier.
 - **Activations:** compare sigmoid, tanh and ReLU; calculate sigmoid and ReLU gradients.
 - **Classification evaluation:** calculate binary and multiclass confusion counts, accuracy, precision, recall, F1, macro F1 and support-weighted F1. Undefined metrics are reported as zero.
+- **Data splitting:** create reproducible, disjoint train/test index sets while keeping examples of every class in each set.
 - **Gradient descent:** fit a line using mean squared error and batch gradients; inspect the loss before and after training.
 - **XOR network:** train two tanh hidden units with backpropagation and batch mean squared error. A linear output is thresholded at 0.5 to predict the four XOR labels.
 - **Binary loss:** compare binary cross-entropy and squared probability error; compute the cross-entropy gradient directly from logits without taking the logarithm of a rounded probability.
