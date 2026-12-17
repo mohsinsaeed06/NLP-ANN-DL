@@ -1,7 +1,7 @@
 import unittest
 from math import log
 
-from nlp.naive_bayes import NaiveBayes
+from nlp.naive_bayes import NaiveBayes, evaluate_holdout
 
 
 class NaiveBayesTests(unittest.TestCase):
@@ -24,3 +24,19 @@ class NaiveBayesTests(unittest.TestCase):
                         [("cat", ""), ("dog", "b")]):
             with self.subTest(samples=samples), self.assertRaises(ValueError):
                 NaiveBayes(samples)
+
+
+    def test_holdout_excludes_test_only_words_from_vocabulary(self):
+        samples = [("cat alpha", "a"), ("cat beta", "a"),
+                   ("dog gamma", "b"), ("dog delta", "b")]
+        model, report = evaluate_holdout(samples, test_fraction=0.5, seed=7)
+        train, test = report["train_indices"], report["test_indices"]
+        self.assertEqual(sorted(train + test), list(range(len(samples))))
+        for i in test:
+            unique_word = samples[i][0].split()[1]
+            self.assertNotIn(unique_word, model.vocabulary)
+        for i in train:
+            self.assertIn(samples[i][0].split()[1], model.vocabulary)
+        self.assertEqual(report["labels"], ["a", "b"])
+        self.assertEqual(report["confusion_matrix"], [[1, 0], [0, 1]])
+        self.assertEqual(report["accuracy"], 1.0)

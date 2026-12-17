@@ -2,6 +2,9 @@
 from collections import Counter, defaultdict
 from math import log
 
+from ann.data_split import stratified_indices
+from ann.evaluation import multiclass_metrics
+
 from .word_counts import word_counts
 
 
@@ -43,9 +46,31 @@ class NaiveBayes:
         return max(self.labels, key=scores.__getitem__)
 
 
+def evaluate_holdout(samples, test_fraction=0.25, seed=42):
+    """Fit on the training partition only and evaluate unseen test documents."""
+    samples = list(samples)
+    train, test = stratified_indices((label for _, label in samples),
+                                     test_fraction, seed)
+    model = NaiveBayes(samples[i] for i in train)
+    class_ids = {label: i for i, label in enumerate(model.labels)}
+    actual = [class_ids[samples[i][1]] for i in test]
+    predicted = [class_ids[model.predict(samples[i][0])] for i in test]
+    report = multiclass_metrics(actual, predicted, len(model.labels))
+    report.update(labels=model.labels.copy(), train_indices=train, test_indices=test)
+    return model, report
+
+
 if __name__ == "__main__":
-    samples = [("team wins match", "sports"), ("football team scores", "sports"),
-               ("train neural network", "technology"), ("python network code", "technology")]
-    model = NaiveBayes(samples)
+    samples = [
+        ("team scores goal", "sports"), ("team wins match", "sports"),
+        ("football team goal", "sports"), ("football match scores", "sports"),
+        ("python code network", "technology"), ("python neural model", "technology"),
+        ("neural network code", "technology"), ("train neural network", "technology"),
+    ]
+    model, report = evaluate_holdout(samples)
+    print("Classes:", report["labels"])
+    print("Train/test sizes:", len(report["train_indices"]), len(report["test_indices"]))
+    print("Confusion matrix:", report["confusion_matrix"])
+    print(f"Test accuracy: {report['accuracy']:.3f}")
     for text in ("team scores", "python neural code"):
         print(f"{text}: {model.predict(text)}")
