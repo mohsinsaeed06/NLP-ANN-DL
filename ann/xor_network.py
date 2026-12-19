@@ -1,5 +1,5 @@
 """Learn XOR with two tanh hidden units and a linear output."""
-from math import tanh
+from math import isfinite, tanh
 
 
 DATA = [((0, 0), 0), ((0, 1), 1), ((1, 0), 1), ((1, 1), 0)]
@@ -34,6 +34,10 @@ def gradient(p):
 
 
 def train(epochs=2000, lr=0.1):
+    if type(epochs) is not int or epochs < 1:
+        raise ValueError("epochs must be a positive integer")
+    if not isfinite(lr) or lr <= 0:
+        raise ValueError("lr must be positive and finite")
     p = list(INITIAL)
     for _ in range(epochs):
         p = [w - lr * g for w, g in zip(p, gradient(p))]
