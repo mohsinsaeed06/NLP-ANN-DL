@@ -5,6 +5,7 @@ from math import log
 from ann.data_split import stratified_indices
 from ann.evaluation import multiclass_metrics
 
+from .text_preprocessing import tokenize
 from .word_counts import word_counts
 
 
@@ -47,10 +48,32 @@ class NaiveBayes:
 
 
 def evaluate_holdout(samples, test_fraction=0.25, seed=42):
-    """Fit on the training partition only and evaluate unseen test documents."""
+    """Evaluate on unseen normalized documents, keeping duplicates together.
+
+    The test fraction is applied to distinct document groups per class,
+    so its fraction of original rows may differ. Conflicting labels for
+    identical normalized tokens make a class-stratified grouping ambiguous.
+    """
     samples = list(samples)
-    train, test = stratified_indices((label for _, label in samples),
-                                     test_fraction, seed)
+    groups = {}
+    group_labels = {}
+    for i, (text, label) in enumerate(samples):
+        if not isinstance(label, str) or not label:
+            raise ValueError("Class labels must be nonempty strings")
+        key = tuple(tokenize(text))
+        if key in group_labels and group_labels[key] != label:
+            raise ValueError("Identical normalized documents have conflicting labels")
+        group_labels[key] = label
+        groups.setdefault(key, []).append(i)
+
+    # Split distinct documents, then expand back to original row indices.
+    keys = list(groups)
+    labels = [group_labels[key] for key in keys]
+    if not labels or any(n < 2 for n in Counter(labels).values()):
+        raise ValueError("Every class needs at least two distinct normalized documents")
+    train_groups, test_groups = stratified_indices(labels, test_fraction, seed)
+    train = [i for group in train_groups for i in groups[keys[group]]]
+    test = [i for group in test_groups for i in groups[keys[group]]]
     model = NaiveBayes(samples[i] for i in train)
     class_ids = {label: i for i, label in enumerate(model.labels)}
     actual = [class_ids[samples[i][1]] for i in test]
