@@ -51,6 +51,76 @@ Run the tests from the repository folder:
 python -m unittest discover -s tests -v
 ```
 
+## Follow a sequence through the network
+
+Run these from the repository root. The forward passes use small, supplied
+weights so you can reproduce the arithmetic by hand. Only the scalar BPTT
+example below trains its recurrent weights.
+
+| Command | What to inspect |
+| --- | --- |
+| `python -m ann.rnn_bptt` | How the final error updates shared weights through time |
+| `python -m ann.recurrent` | Two hidden units reading “the phone looks good” |
+| `python -m ann.gru` | Reset gate, update gate, candidate and hidden state |
+| `python -m ann.lstm` | The cell state and the hidden output at each step |
+| `python -m nlp.attention` | How one query weights three source tokens |
+| `python -m nlp.positional_encoding` | Why identical embeddings differ after adding positions |
+| `python -m nlp.multihead_attention` | How two heads focus on different input features |
+| `python -m nlp.seq2seq` | Teacher forcing, token losses and cross-attention weights |
+| `python -m nlp.generation` | Greedy search and beam search on the same decoder |
+
+### Check the first step by hand
+
+In `ann.recurrent`, each row of the weight matrix reads the current input
+followed by the previous hidden state. For “the”, that vector is
+`[0.1, 0, 0, 0]`. The two row products are 0.06 and −0.01. Applying tanh
+elementwise gives approximately `[0.0599, -0.0100]`. Carry both numbers
+into the next step for “phone”.
+
+The GRU applies its reset gate **before** the candidate's recurrent
+projection. Its update gate is the fraction of the previous state retained,
+so `h = z * previous + (1 - z) * candidate`. In the LSTM, the output gate
+can hide a value while the cell keeps it for a later step.
+
+### Compare scoring and generation
+
+The toy encoder reads a numeric signal. The decoder predicts a yes/no
+answer and an end token. Try this in Python from the repository root.
+
+```python
+from nlp.generation import generate
+from nlp.seq2seq import DEMO, encode_signal, teacher_forcing
+
+state = encode_signal([0.2, 1])[-1]
+rows, loss = teacher_forcing(DEMO, state, ["yes", "<eos>"])
+path = generate(DEMO, state)
+print([(r.given, r.target) for r in rows])
+print(path.tokens, round(loss, 4), round(path.log_probability, 4))
+```
+
+Expected output
+
+```text
+[('<bos>', 'yes'), ('yes', '<eos>')]
+('yes', '<eos>') 0.2973 -0.5945
+```
+
+Teacher forcing supplies the preceding reference token. Generation feeds
+back the model's own choice. Here the paths agree, so the mean token loss
+equals the negative log probability divided by two, before rounding.
+
+Try `[0, 0]` as the input and compare widths 1 and 3. The first step is a
+three-way tie. Greedy decoding picks the first vocabulary entry, “yes”.
+The wider beam keeps the immediate end token, which wins on total log
+probability because another token would lower the score.
+
+Standard unittest discovery includes the sequence examples and their
+integration tests. To check the other worked examples as well, run
+
+```bash
+python -m doctest ann/gradient_check.py nlp/word2vec_examples.py nlp/skipgram_model.py
+```
+
 ## Next steps
 
 Explore larger hidden layers and nonlinear multiclass classification.
