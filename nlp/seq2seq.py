@@ -11,6 +11,7 @@ from typing import NamedTuple
 
 from ann.recurrent import affine, encode, rnn_step
 from ann.softmax_loss import softmax_cross_entropy
+from nlp.attention import as_matrix, scaled_dot_product_attention
 
 
 @dataclass
@@ -26,13 +27,62 @@ class Decoder:
         if len(self.vocabulary) < 2 or len(set(self.vocabulary)) != len(self.vocabulary):
             raise ValueError("Provide at least two distinct output tokens")
 
-    def step(self, token, previous):
+    def advance(self, token, previous):
         if token not in self.embeddings:
             raise ValueError(f"Missing input embedding for {token!r}")
-        hidden = rnn_step(self.embeddings[token], previous, self.recurrent)
-        logits = affine(hidden, *self.readout)
+        return rnn_step(self.embeddings[token], previous, self.recurrent)
+
+    def project(self, features):
+        logits = affine(features, *self.readout)
         if len(logits) != len(self.vocabulary):
             raise ValueError("Provide one output logit per vocabulary token")
+        return logits
+
+    def step(self, token, previous):
+        hidden = self.advance(token, previous)
+        return hidden, self.project(hidden)
+
+
+@dataclass
+class AttentiveDecoder(Decoder):
+    """Attend to encoder states before predicting a token.
+
+    The current hidden state queries all allowed source positions.
+    The readout sees [hidden, context]. Only hidden feeds the next step.
+    """
+
+    memory: list[list[float]]
+    allowed: list[bool] | None = None
+
+    def __post_init__(self):
+        super().__post_init__()
+        self.memory = as_matrix(self.memory)
+        if self.allowed is not None:
+            self.allowed = list(self.allowed)
+
+    def step_with_attention(self, token, previous):
+        """Return the new state, token logits and source alignment.
+
+        >>> states = encode_signal([0.2, -1])
+        >>> decoder = with_attention(states, [True, False])
+        >>> h, scores, weights = decoder.step_with_attention("<bos>", [0, 0])
+        >>> weights
+        [1.0, 0.0]
+        >>> scores[0] > scores[1]
+        True
+        >>> with_attention(states).step_with_attention("<bos>", [0, 0])[2]
+        [0.5, 0.5]
+        """
+        hidden = self.advance(token, previous)
+        mask = None if self.allowed is None else [self.allowed]
+        contexts, weights = scaled_dot_product_attention(
+            [hidden], self.memory, self.memory, mask
+        )
+        logits = self.project(hidden + contexts[0])
+        return hidden, logits, weights[0]
+
+    def step(self, token, previous):
+        hidden, logits, _ = self.step_with_attention(token, previous)
         return hidden, logits
 
 
@@ -89,6 +139,18 @@ DEMO = Decoder(
 )
 
 
+def with_attention(states, allowed=None):
+    """Combine the decoder signal and attention context in the demo readout."""
+    return AttentiveDecoder(
+        vocabulary=DEMO.vocabulary,
+        embeddings=DEMO.embeddings,
+        recurrent=DEMO.recurrent,
+        readout=([[1, 0, 1, 0], [-1, 0, -1, 0], [0, 3, 0, 0]], [0, 0, 0]),
+        memory=states,
+        allowed=allowed,
+    )
+
+
 if __name__ == "__main__":
     states = encode_signal([0.2, 1])
     print("Encoder states", states)
@@ -98,3 +160,8 @@ if __name__ == "__main__":
         print(row.given, "->", row.target, [round(p, 4) for p in row.probabilities],
               f"loss={row.loss:.4f}")
     print(f"Mean cross-entropy = {loss:.4f}")
+    decoder = with_attention(states)
+    state = states[-1]
+    for given in ("<bos>", "yes"):
+        state, logits, weights = decoder.step_with_attention(given, state)
+        print("Source weights after", given, [round(w, 4) for w in weights])
