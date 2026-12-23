@@ -11,6 +11,7 @@ Test: python -m doctest ann/rnn_bptt.py
 
 from itertools import product
 from math import isfinite, tanh
+from statistics import mean
 
 from ann.gradient_check import numerical_gradient
 
@@ -86,17 +87,18 @@ DATA = [(values, (values[0] + 2 * values[1] + 4 * values[2]) / 10)
 
 def batch_loss_and_gradient(samples, parameters):
     """Average the sequence losses and parameter gradients."""
-    samples = list(samples)
-    if not samples:
-        raise ValueError("Provide at least one sequence")
-    total = 0.0
-    gradient = [0.0, 0.0, 0.0]
+    parameters = tuple(parameters)
+    rows = []
     for sequence, target in samples:
-        loss, grads = loss_and_gradient(sequence, target, parameters)
-        total += loss
-        for i, grad in enumerate(grads):
-            gradient[i] += grad
-    return total / len(samples), [g / len(samples) for g in gradient]
+        loss, gradients = loss_and_gradient(sequence, target, parameters)
+        rows.append((loss, *gradients))
+    if not rows:
+        raise ValueError("Provide at least one sequence")
+
+    # statistics.mean uses exact ratios for float inputs. This avoids
+    # overflowing a running sum or rounding tiny terms away before averaging.
+    losses, *columns = zip(*rows)
+    return mean(losses), [mean(column) for column in columns]
 
 
 def train(samples, epochs=300, lr=0.2):
