@@ -7,7 +7,7 @@ training. Run with python -m nlp.skipgram_model.
 Test with python -m doctest nlp/skipgram_model.py.
 """
 
-from math import isfinite
+from math import fsum, hypot, isfinite
 from random import Random
 
 from ann.softmax_loss import softmax_cross_entropy
@@ -38,6 +38,63 @@ class SkipGram:
     def embedding(self, word):
         """Return a copy of the learned input vector for a known word."""
         return self.input_weights[self.index[word]].copy()
+
+    def nearest_words(self, word, k=5):
+        """Rank other input embeddings by cosine, breaking ties by word.
+
+        A zero vector has no direction. Skip zero candidates and reject
+        a zero query. If k exceeds the usable vocabulary, return all matches.
+        An unknown word raises KeyError, just as in embedding().
+
+        >>> model = SkipGram(["a", "b", "c", "d", "e"], dimensions=2)
+        >>> model.input_weights = [[1, 0], [2, 0], [1, 0], [0, 0], [-1, 0]]
+        >>> model.nearest_words("a")
+        [('b', 1.0), ('c', 1.0), ('e', -1.0)]
+        >>> model.nearest_words("a", k=1)
+        [('b', 1.0)]
+        >>> model.nearest_words("d")
+        Traceback (most recent call last):
+        ...
+        ValueError: A zero embedding has no cosine direction
+        >>> model.nearest_words("a", k=0)
+        Traceback (most recent call last):
+        ...
+        ValueError: k must be a positive integer
+        >>> model.nearest_words("unknown")
+        Traceback (most recent call last):
+        ...
+        KeyError: 'unknown'
+        >>> model.input_weights[:2] = [[1.5e308, 1.5e308], [1e-310, 1e-310]]
+        >>> name, score = model.nearest_words("a", k=1)[0]
+        >>> name == "b" and abs(score - 1.0) < 1e-12
+        True
+        """
+        if type(k) is not int or k < 1:
+            raise ValueError("k must be a positive integer")
+
+        def unit(row):
+            # Rescale first so even a vector with a huge norm can be used.
+            scale = max(map(abs, row))
+            if not scale:
+                return None
+            scaled = [x / scale for x in row]
+            norm = hypot(*scaled)
+            return [x / norm for x in scaled]
+
+        query = unit(self.embedding(word))
+        if query is None:
+            raise ValueError("A zero embedding has no cosine direction")
+        matches = []
+        for other, row in zip(self.words, self.input_weights):
+            if other == word:
+                continue
+            direction = unit(row)
+            if direction is None:
+                continue
+            score = fsum(x * y for x, y in zip(query, direction))
+            matches.append((other, max(-1.0, min(1.0, score))))
+        matches.sort(key=lambda item: (-item[1], item[0]))
+        return matches[:k]
 
     def _logits(self, center):
         hidden = self.input_weights[self.index[center]]
@@ -148,3 +205,7 @@ if __name__ == "__main__":
     for word, probability in sorted(model.context_probabilities("nlp").items(),
                                     key=lambda pair: -pair[1]):
         print(f"  {word}: {probability:.4f}")
+
+    print("Nearest input embeddings to 'nlp' by cosine")
+    for word, similarity in model.nearest_words("nlp", k=3):
+        print(f"  {word}: {similarity:.4f}")
