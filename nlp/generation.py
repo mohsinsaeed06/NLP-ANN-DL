@@ -20,9 +20,34 @@ class Hypothesis(NamedTuple):
 def log_softmax(logits):
     """Calculate log probabilities without taking log of underflowed values.
 
+    Accept a nonempty iterable of finite scores. A difference outside
+    float range can still give a log probability of negative infinity.
+
     >>> log_softmax([1000, -1000])
     [0.0, -2000.0]
+    >>> log_softmax(iter([2.0, 1.0])) == log_softmax([2.0, 1.0])
+    True
+    >>> log_softmax(iter([42.0]))
+    [0.0]
+    >>> scores = log_softmax([1001.0, 1001.0, 999.0])
+    >>> scores[0] == scores[1] and abs(sum(map(exp, scores)) - 1) < 1e-12
+    True
+    >>> log_softmax([])
+    Traceback (most recent call last):
+    ...
+    ValueError: Expected a nonempty sequence of finite logits
+    >>> log_softmax([float("inf"), 0.0])
+    Traceback (most recent call last):
+    ...
+    ValueError: Expected a nonempty sequence of finite logits
+    >>> log_softmax([0.0, float("nan")])
+    Traceback (most recent call last):
+    ...
+    ValueError: Expected a nonempty sequence of finite logits
     """
+    logits = list(logits)
+    if not logits or not all(map(isfinite, logits)):
+        raise ValueError("Expected a nonempty sequence of finite logits")
     peak = max(logits)
     shifted = [x - peak for x in logits]
     first_max = logits.index(peak)
