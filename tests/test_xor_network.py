@@ -22,5 +22,19 @@ class XorNetworkTests(unittest.TestCase):
             self.assertEqual(int(forward(p, row)[2] >= 0.5), target)
 
 
+    def test_invalid_epoch_counts(self):
+        for epochs in (0, -1, 1.5, True):
+            with self.subTest(epochs=epochs), self.assertRaises(ValueError):
+                train(epochs=epochs)
+
+    def test_invalid_learning_rates(self):
+        for lr in (0, -0.1, float("nan"), float("inf"), -float("inf")):
+            with self.subTest(lr=lr), self.assertRaises(ValueError):
+                train(lr=lr)
+
+    def test_single_training_step(self):
+        self.assertNotEqual(train(epochs=1, lr=0.1), list(INITIAL))
+
+
 if __name__ == "__main__":
     unittest.main()
