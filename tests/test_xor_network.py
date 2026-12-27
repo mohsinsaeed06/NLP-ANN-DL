@@ -22,5 +22,10 @@ class XorNetworkTests(unittest.TestCase):
             self.assertEqual(int(forward(p, row)[2] >= 0.5), target)
 
 
+    def test_finite_learning_rate_can_overflow_updates(self):
+        with self.assertRaisesRegex(ValueError, "reduce the learning rate"):
+            train(epochs=2, lr=1e308)
+
+
 if __name__ == "__main__":
     unittest.main()
