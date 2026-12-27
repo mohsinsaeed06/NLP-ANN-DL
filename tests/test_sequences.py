@@ -53,6 +53,29 @@ class RecurrentTests(unittest.TestCase):
             recurrent.rnn_step([1e308], [0], ([[2, 0]], [0]))
 
 
+class BatchMeanTests(unittest.TestCase):
+    def test_repeating_one_sample_preserves_its_loss_and_gradient(self):
+        parameters = [0.0, 0.0, 0.0]
+        for sample in (([1.0], 1e154), ([1e308], 1.0), ([5e-324], 1.0)):
+            with self.subTest(sample=sample):
+                expected = rnn_bptt.loss_and_gradient(*sample, parameters)
+                result = rnn_bptt.batch_loss_and_gradient([sample] * 4, parameters)
+                self.assertEqual(result, expected)
+
+    def test_opposing_gradients_retain_the_small_residual(self):
+        inputs = [1e308, 1e308, 5.0, -1e308, -1e308]
+        samples = [([x], 1.0) for x in inputs]
+        for order in (samples, reversed(samples)):
+            loss, gradients = rnn_bptt.batch_loss_and_gradient(order, [0, 0, 0])
+            self.assertEqual(loss, 0.5)
+            self.assertEqual(gradients, [-1.0, 0.0, -1.0])
+
+    def test_invalid_batch_or_individual_loss_is_rejected(self):
+        for samples in ([], [([1.0], 1e308)], [([1e308], 2.0)]):
+            with self.subTest(samples=samples), self.assertRaises(ValueError):
+                rnn_bptt.batch_loss_and_gradient(samples, [0, 0, 0])
+
+
 class DecodingTests(unittest.TestCase):
     def test_teacher_forcing_uses_reference_after_wrong_prediction(self):
         state = encode_signal([1])[-1]
