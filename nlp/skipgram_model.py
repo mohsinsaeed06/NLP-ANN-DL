@@ -45,6 +45,7 @@ class SkipGram:
         A zero vector has no direction. Skip zero candidates and reject
         a zero query. If k exceeds the usable vocabulary, return all matches.
         An unknown word raises KeyError, just as in embedding().
+        Reject nonfinite components in either the query or a candidate.
 
         >>> model = SkipGram(["a", "b", "c", "d", "e"], dimensions=2)
         >>> model.input_weights = [[1, 0], [2, 0], [1, 0], [0, 0], [-1, 0]]
@@ -68,11 +69,24 @@ class SkipGram:
         >>> name, score = model.nearest_words("a", k=1)[0]
         >>> name == "b" and abs(score - 1.0) < 1e-12
         True
+        >>> model.input_weights[1] = [float("nan"), 1.0]
+        >>> model.nearest_words("a")
+        Traceback (most recent call last):
+        ...
+        ValueError: Embedding components must be finite
+        >>> model.input_weights[1] = [0.0, float("inf")]
+        >>> model.nearest_words("b")
+        Traceback (most recent call last):
+        ...
+        ValueError: Embedding components must be finite
         """
         if type(k) is not int or k < 1:
             raise ValueError("k must be a positive integer")
 
         def unit(row):
+            # Clamping a NaN cosine can otherwise turn it into a perfect match.
+            if not all(map(isfinite, row)):
+                raise ValueError("Embedding components must be finite")
             # Rescale first so even a vector with a huge norm can be used.
             scale = max(map(abs, row))
             if not scale:
