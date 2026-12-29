@@ -45,6 +45,8 @@ class Perceptron:
         if len(row) != len(self.w):
             raise ValueError("Feature count does not match the fitted model")
         score = sum(weight * value for weight, value in zip(self.w, row)) + self.b
+        if not isfinite(score):
+            raise ValueError("Prediction score is not finite; scale features or reduce lr")
         return int(score >= 0)
 
     def fit(self, x, y):
@@ -69,8 +71,12 @@ class Perceptron:
             for row, label in zip(x, y):
                 delta = self.lr * (label - self.predict(row))
                 if delta:
-                    self.w = [w + delta * value for w, value in zip(self.w, row)]
-                    self.b += delta
+                    new_w = [w + delta * value for w, value in zip(self.w, row)]
+                    new_b = self.b + delta
+                    if not all(isfinite(value) for value in new_w) or not isfinite(new_b):
+                        raise ValueError("Training update is not finite; scale features or reduce lr")
+                    self.w = new_w
+                    self.b = new_b
                     errors += 1
             self.epochs_ = epoch
             self.errors_.append(errors)

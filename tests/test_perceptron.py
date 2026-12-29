@@ -1,4 +1,5 @@
 import unittest
+from math import isfinite
 
 from ann.perceptron import Perceptron
 
@@ -57,6 +58,19 @@ class PerceptronTests(unittest.TestCase):
         for value in [float("nan"), float("inf"), -float("inf")]:
             with self.subTest(value=value), self.assertRaises(ValueError):
                 Perceptron().fit([(value, 1)], [0])
+
+    def test_rejects_overflowing_update_without_storing_infinities(self):
+        model = Perceptron(lr=1e308, max_epochs=3)
+        with self.assertRaisesRegex(ValueError, "scale features"):
+            model.fit([(2.0, 2.0)], [0])
+        self.assertTrue(all(isfinite(value) for value in model.w + [model.b]))
+        self.assertFalse(model.converged_)
+
+    def test_rejects_overflowing_prediction_score(self):
+        model = Perceptron(lr=1.0).fit([(2.0, 2.0)], [0])
+        for row in [(-1e308, -1e308), (-1e308, 1e308)]:
+            with self.subTest(row=row), self.assertRaisesRegex(ValueError, "scale features"):
+                model.predict(row)
 
     def test_rejects_invalid_settings(self):
         for lr in [0, -0.1, float("nan"), float("inf")]:
