@@ -45,11 +45,15 @@ On Windows, you can use `py` instead of `python` if the Python launcher is insta
 - **Softmax classifier:** train a linear model on three classes using batch gradient descent, then evaluate predictions on separate teaching examples.
 - **Tests:** check the examples, input validation, and a few useful edge cases.
 
-Run the tests from the repository folder:
+Run the tests and worked examples from the repository root.
 
 ```bash
-python -m unittest discover -s tests -v
+python -m unittest discover -v
 ```
+
+Discovery includes the doctests in public Python modules directly under
+`ann/` and `nlp/`. To check one module on its own, run a command such as
+`python -m doctest -v nlp/sequence_metrics.py`.
 
 ## Follow a sequence through the network
 
@@ -113,13 +117,6 @@ Try `[0, 0]` as the input and compare widths 1 and 3. The first step is a
 three-way tie. Greedy decoding picks the first vocabulary entry, “yes”.
 The wider beam keeps the immediate end token, which wins on total log
 probability because another token would lower the score.
-
-Standard unittest discovery includes the sequence examples and their
-integration tests. To check the other worked examples as well, run
-
-```bash
-python -m doctest ann/gradient_check.py nlp/word2vec_examples.py nlp/skipgram_model.py
-```
 
 ## Next steps
 

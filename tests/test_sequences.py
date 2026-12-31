@@ -1,22 +1,12 @@
 """Check state transitions, token scoring and generation together."""
 
-import doctest
 import unittest
 from dataclasses import replace
 from math import log, tanh
 
 from ann import gru, lstm, recurrent, rnn_bptt
-from nlp import attention, generation, multihead_attention, positional_encoding, seq2seq
 from nlp.generation import generate
 from nlp.seq2seq import DEMO, encode_signal, teacher_forcing, with_attention
-
-
-def load_tests(loader, tests, pattern):
-    """Run the sequence examples as part of standard unittest discovery."""
-    for module in (recurrent, rnn_bptt, gru, lstm, attention,
-                   multihead_attention, positional_encoding, seq2seq, generation):
-        tests.addTests(doctest.DocTestSuite(module))
-    return tests
 
 
 class RecurrentTests(unittest.TestCase):
