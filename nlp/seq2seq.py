@@ -5,6 +5,7 @@ encode the sign of a short signal and emit a yes/no answer followed by
 an end token. No parameters are trained in this example.
 """
 
+from copy import deepcopy
 from dataclasses import dataclass
 from math import isfinite
 from typing import NamedTuple
@@ -140,11 +141,11 @@ DEMO = Decoder(
 
 
 def with_attention(states, allowed=None):
-    """Combine the decoder signal and attention context in the demo readout."""
+    """Build an attention decoder with its own editable copy of the demo weights."""
     return AttentiveDecoder(
         vocabulary=DEMO.vocabulary,
-        embeddings=DEMO.embeddings,
-        recurrent=DEMO.recurrent,
+        embeddings=deepcopy(DEMO.embeddings),
+        recurrent=deepcopy(DEMO.recurrent),
         readout=([[1, 0, 1, 0], [-1, 0, -1, 0], [0, 3, 0, 0]], [0, 0, 0]),
         memory=states,
         allowed=allowed,
