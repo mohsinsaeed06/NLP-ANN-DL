@@ -15,6 +15,11 @@ from ann.softmax_loss import softmax_cross_entropy
 from nlp.attention import as_matrix, scaled_dot_product_attention
 
 
+def _check_output_width(logits, vocabulary):
+    if len(logits) != len(vocabulary):
+        raise ValueError("Provide one output logit per vocabulary token")
+
+
 @dataclass
 class Decoder:
     """One recurrent layer and a linear readout in vocabulary order."""
@@ -35,8 +40,7 @@ class Decoder:
 
     def project(self, features):
         logits = affine(features, *self.readout)
-        if len(logits) != len(self.vocabulary):
-            raise ValueError("Provide one output logit per vocabulary token")
+        _check_output_width(logits, self.vocabulary)
         return logits
 
     def step(self, token, previous):
@@ -115,6 +119,9 @@ def teacher_forcing(decoder, initial, targets, start="<bos>"):
         if target not in decoder.vocabulary:
             raise ValueError(f"Unknown target {target!r}")
         state, logits = decoder.step(token, state)
+        # A custom decoder may return an iterator and bypass Decoder.project.
+        logits = list(logits)
+        _check_output_width(logits, decoder.vocabulary)
         index = decoder.vocabulary.index(target)
         probabilities, loss, _ = softmax_cross_entropy(logits, index)
         if not isfinite(loss):
