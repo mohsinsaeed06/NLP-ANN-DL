@@ -5,6 +5,7 @@ encode the sign of a short signal and emit a yes/no answer followed by
 an end token. No parameters are trained in this example.
 """
 
+from copy import deepcopy
 from dataclasses import dataclass
 from math import isfinite
 from typing import NamedTuple
@@ -12,6 +13,11 @@ from typing import NamedTuple
 from ann.recurrent import affine, encode, rnn_step
 from ann.softmax_loss import softmax_cross_entropy
 from nlp.attention import as_matrix, scaled_dot_product_attention
+
+
+def _check_output_width(logits, vocabulary):
+    if len(logits) != len(vocabulary):
+        raise ValueError("Provide one output logit per vocabulary token")
 
 
 @dataclass
@@ -34,8 +40,7 @@ class Decoder:
 
     def project(self, features):
         logits = affine(features, *self.readout)
-        if len(logits) != len(self.vocabulary):
-            raise ValueError("Provide one output logit per vocabulary token")
+        _check_output_width(logits, self.vocabulary)
         return logits
 
     def step(self, token, previous):
@@ -114,6 +119,9 @@ def teacher_forcing(decoder, initial, targets, start="<bos>"):
         if target not in decoder.vocabulary:
             raise ValueError(f"Unknown target {target!r}")
         state, logits = decoder.step(token, state)
+        # A custom decoder may return an iterator and bypass Decoder.project.
+        logits = list(logits)
+        _check_output_width(logits, decoder.vocabulary)
         index = decoder.vocabulary.index(target)
         probabilities, loss, _ = softmax_cross_entropy(logits, index)
         if not isfinite(loss):
@@ -140,11 +148,11 @@ DEMO = Decoder(
 
 
 def with_attention(states, allowed=None):
-    """Combine the decoder signal and attention context in the demo readout."""
+    """Build an attention decoder with its own editable copy of the demo weights."""
     return AttentiveDecoder(
         vocabulary=DEMO.vocabulary,
-        embeddings=DEMO.embeddings,
-        recurrent=DEMO.recurrent,
+        embeddings=deepcopy(DEMO.embeddings),
+        recurrent=deepcopy(DEMO.recurrent),
         readout=([[1, 0, 1, 0], [-1, 0, -1, 0], [0, 3, 0, 0]], [0, 0, 0]),
         memory=states,
         allowed=allowed,
