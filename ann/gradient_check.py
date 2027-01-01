@@ -13,6 +13,7 @@ def numerical_gradient(loss_fn, parameters, step=1e-5):
     """Approximate each partial derivative without mutating parameters.
 
     Perturb one coordinate at a time while holding all others fixed.
+    If rounding leaves either side unchanged, retry with a larger step.
 
     >>> values = [2.0, -3.0]
     >>> [round(g, 6) for g in numerical_gradient(lambda p: sum(x*x for x in p), values)]
@@ -30,12 +31,14 @@ def numerical_gradient(loss_fn, parameters, step=1e-5):
     if not parameters or not all(isfinite(x) for x in parameters):
         raise ValueError("Provide at least one finite parameter")
     gradient = []
-    for i in range(len(parameters)):
+    for i, value in enumerate(parameters):
         plus, minus = parameters.copy(), parameters.copy()
         plus[i] += step
         minus[i] -= step
+        if not minus[i] < value < plus[i]:
+            raise ValueError(f"step is too small to move parameter {i} in both directions")
         width = plus[i] - minus[i]
-        if not isfinite(width) or width == 0:
+        if not isfinite(width):
             raise ValueError("step cannot resolve a finite perturbation")
         high, low = loss_fn(plus), loss_fn(minus)
         estimate = (high - low) / width
