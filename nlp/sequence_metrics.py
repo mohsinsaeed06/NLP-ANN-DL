@@ -19,8 +19,8 @@ def _tokens(sentence):
 def edit_distance(reference, prediction):
     """Return the minimum number of token insertions, deletions and substitutions.
 
-    Store just two rows of the Levenshtein table, using the shorter
-    sentence for its columns. Each edit costs one in either direction.
+    Skip matching ends and store two rows of the Levenshtein table for
+    the remaining tokens. Each edit costs one in either direction.
 
     >>> edit_distance(["the", "phone", "looks", "good"], ["phone", "looks", "great"])
     2
@@ -36,9 +36,23 @@ def edit_distance(reference, prediction):
     rows, columns = _tokens(reference), _tokens(prediction)
     if len(columns) > len(rows):
         rows, columns = columns, rows
+
+    # Matching tokens at either end can be kept without spending an edit.
+    start = 0
+    row_end, col_end = len(rows), len(columns)
+    while start < col_end and rows[start] == columns[start]:
+        start += 1
+    while start < col_end and rows[row_end - 1] == columns[col_end - 1]:
+        row_end -= 1
+        col_end -= 1
+    if start == col_end:
+        return row_end - start
+
+    columns = columns[start:col_end]
     previous = list(range(len(columns) + 1))
-    for i, source in enumerate(rows, 1):
-        current = [i]
+    for i in range(start, row_end):
+        source = rows[i]
+        current = [i - start + 1]
         for j, target in enumerate(columns, 1):
             delete = previous[j] + 1
             insert = current[j - 1] + 1
